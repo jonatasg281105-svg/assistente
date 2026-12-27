@@ -1,6 +1,10 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icone-180.png">
+<meta name="theme-color" content="#7a1f3d" id="tc">
+<meta name="mobile-web-app-capable" content="yes">
 <title>Meu assistente pessoal</title>
 <meta name="description" content="Agenda pessoal: calendário, finanças, estudos, treino, metas e hábitos.">
 <meta name="robots" content="noindex">
@@ -26,7 +30,7 @@ input,select,textarea{width:100%;min-height:44px;padding:8px 12px;border:1px sol
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <style>
-header{background:var(--cor);color:var(--sobre);padding:22px max(4vw,16px) 0}header>div{max-width:1240px;margin-inline:auto}
+header{background:var(--cor);color:var(--sobre);padding:calc(22px + env(safe-area-inset-top,0px)) max(4vw,16px) 0}header>div{max-width:1240px;margin-inline:auto}
 .topo{display:flex;gap:12px;align-items:flex-start;padding-bottom:16px}.topo>div{flex:1}h1{font-size:36px}header .ic:hover{background:color-mix(in srgb,var(--sobre) 16%,transparent)}header :focus-visible{outline-color:var(--sobre)}
 #resumo{margin-top:6px;font-size:17px}
 nav{display:flex;gap:4px}nav a{display:flex;gap:8px;align-items:center;min-height:48px;padding:8px 16px;color:inherit;text-decoration:none;border-radius:10px 10px 0 0;font-weight:500}nav a:hover{background:color-mix(in srgb,var(--sobre) 14%,transparent)}nav a[aria-current]{background:var(--bg);color:var(--ink);font-weight:700}
@@ -102,9 +106,12 @@ const banco={doc(p){const[c,id]=parte(p);return{set:async v=>{const o=le(c);o[id
 collection:c=>({onSnapshot:f=>ouve(c,()=>f({docs:Object.entries(le(c)).map(([id,v])=>snap(id,v)),metadata:{fromCache:false}}))})};
 addEventListener('storage',e=>{if(e.key?.startsWith(PRE))avisa(e.key.slice(PRE.length))});
 let ok=true;try{localStorage.setItem(PRE+'teste','1');localStorage.removeItem(PRE+'teste')}catch{ok=false}
-const baixar={save:async({filename,data})=>{const a=document.createElement('a'),u=URL.createObjectURL(new Blob([data],{type:'application/octet-stream'}));a.href=u;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)}};
+const baixar={save:async({filename,data})=>{const arq=new File([data],filename,{type:filename.endsWith('.csv')?'text/csv':'application/json'});
+ if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[arq]})){try{return await navigator.share({files:[arq]})}catch(e){if(e.name==='AbortError')return}}
+ const a=document.createElement('a'),u=URL.createObjectURL(new Blob([data],{type:'application/octet-stream'}));a.href=u;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)}};
 window.claude={use:async n=>n==='db'?(ok?banco:null):n==='user'?{id:async()=>'local'}:n==='downloads'?baixar:null};
-navigator.storage?.persist?.().catch(()=>{})}
+navigator.storage?.persist?.().catch(()=>{});
+if(location.protocol==='https:'||location.hostname==='127.0.0.1')navigator.serviceWorker?.register('sw.js').catch(console.error)}
 </script>
 <script>{
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),root=document.documentElement;
@@ -162,7 +169,7 @@ const ate=(c,f,p)=>{let t=0,x=c;while(ctr(x,f)<5.3&&t<1)x=mix(c,p,t+=.05);return
 const okc=(c,d)=>/^#[0-9a-f]{6}$/i.test(c)?c:d;
 function tema(){const c=okc(cfg.cor,PAL[0][1]),d=okc(cfg.dest,PAL[0][2]),e=mix(c,'#000000',.12),s=root.style,modo=cfg.modo||'auto';
  for(const[k,v]of Object.entries({corL:c,corD:e,sobL:sobre(c),sobD:sobre(e),txtL:ate(c,'#f6f0f2','#000000'),txtD:ate(c,'#29262a','#ffffff'),destL:d,sdest:sobre(d),tin:cfg.tin===false?'0%':'6%'}))s.setProperty('--'+k,v);
- if(modo==='auto')delete root.dataset.modo;else root.dataset.modo=modo;$('nome').textContent=cfg.nome||'Meu assistente';
+ if(modo==='auto')delete root.dataset.modo;else root.dataset.modo=modo;$('nome').textContent=cfg.nome||'Meu assistente';$('tc').content=escuro()?e:c;
  $('modos').innerHTML=[['auto','Automático'],['claro','Claro'],['escuro','Escuro']].map(([v,t])=>`<button data-a="setmodo" data-v="${v}" aria-pressed="${modo===v}">${t}</button>`).join('');
  $('pal').innerHTML=PAL.map(([n,a,b],i)=>`<button data-a="pal" data-v="${i}" aria-pressed="${a===c&&b===d}"><i style="background:linear-gradient(90deg,${a} 68%,${b} 68%)"></i>${n}</button>`).join('');
  $('c-cor').value=c;$('c-dest').value=d;$('c-tin').checked=cfg.tin!==false;if(document.activeElement!==$('c-nome'))$('c-nome').value=cfg.nome||'';
